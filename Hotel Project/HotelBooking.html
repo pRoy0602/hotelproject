@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Grand Hotel — Booking System</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --gold: #C9A84C;
+    --gold-light: #E8D5A3;
+    --gold-dark: #8B6914;
+    --bg: #0C0C0C;
+    --bg2: #141414;
+    --bg3: #1C1C1C;
+    --bg4: #242424;
+    --border: rgba(201,168,76,0.18);
+    --border-hover: rgba(201,168,76,0.45);
+    --text: #F0EBE0;
+    --text-muted: #8A8070;
+    --text-dim: #5A5248;
+    --success: #4A7C59;
+    --danger: #8B3A3A;
+    --danger-light: #C75050;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── SIDEBAR ── */
+  .layout { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+  }
+
+  .logo {
+    padding: 2rem 1.5rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--gold);
+  }
+
+  .logo-sub {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  .nav { padding: 1rem 0; flex: 1; }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 1.5rem;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+  }
+
+  .nav-item:hover { color: var(--text); background: rgba(201,168,76,0.04); }
+
+  .nav-item.active {
+    color: var(--gold);
+    border-left-color: var(--gold);
+    background: rgba(201,168,76,0.07);
+  }
+
+  .nav-icon {
+    width: 16px;
+    height: 16px;
+    opacity: 0.7;
+  }
+
+  .nav-item.active .nav-icon { opacity: 1; }
+
+  .sidebar-stats {
+    padding: 1.2rem 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mini-stat { display: flex; justify-content: space-between; align-items: center; }
+  .mini-stat-label { font-size: 11px; color: var(--text-dim); letter-spacing: 0.08em; text-transform: uppercase; }
+  .mini-stat-val { font-size: 13px; font-weight: 500; color: var(--text); }
+  .mini-stat-val.gold { color: var(--gold); }
+
+  /* ── MAIN ── */
+  .main {
+    margin-left: 240px;
+    flex: 1;
+    padding: 2.5rem 2.5rem;
+    max-width: calc(100vw - 240px);
+  }
+
+  .page { display: none; animation: fadeIn 0.2s ease; }
+  .page.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .page-header { margin-bottom: 2rem; }
+  .page-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .page-subtitle { font-size: 13px; color: var(--text-muted); margin-top: 5px; }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem 1.4rem;
+  }
+
+  .stat-card-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 8px; }
+  .stat-card-val { font-size: 28px; font-weight: 300; color: var(--text); font-family: 'Cormorant Garamond', serif; }
+  .stat-card-val span { font-size: 13px; color: var(--text-muted); margin-left: 4px; }
+
+  /* ── ROOMS GRID ── */
+  .rooms-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+  }
+
+  .room-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.4rem;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .room-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--gold);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .room-card.available:hover { border-color: var(--border-hover); }
+  .room-card.available:hover::before { opacity: 1; }
+  .room-card.booked { opacity: 0.45; }
+
+  .room-type-badge {
+    display: inline-block;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+
+  .badge-standard { background: rgba(74,124,89,0.2); color: #7EC89A; }
+  .badge-deluxe { background: rgba(201,168,76,0.15); color: var(--gold); }
+  .badge-suite { background: rgba(139,58,139,0.2); color: #C87EC8; }
+  .badge-booked { background: rgba(139,58,58,0.2); color: #C87E7E; }
+
+  .room-number {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .room-price { font-size: 12px; color: var(--text-muted); }
+  .room-price strong { color: var(--gold-light); font-weight: 500; }
+
+  /* ── FORMS ── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.8rem;
+    max-width: 540px;
+  }
+
+  .form-group { margin-bottom: 1.2rem; }
+  .form-label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 7px;
+  }
+
+  select, input[type=text], input[type=number] {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  select:focus, input:focus { border-color: var(--border-hover); }
+  select option { background: var(--bg3); }
+
+  input[readonly] { color: var(--gold); background: rgba(201,168,76,0.06); cursor: default; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    padding: 10px 22px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    transition: all 0.15s;
+    letter-spacing: 0.03em;
+  }
+
+  .btn:hover { color: var(--text); border-color: var(--border-hover); background: var(--bg3); }
+
+  .btn-gold {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #0C0C0C;
+    font-weight: 500;
+  }
+
+  .btn-gold:hover { background: var(--gold-light); border-color: var(--gold-light); color: #0C0C0C; }
+
+  .btn-danger { color: var(--danger-light); border-color: rgba(199,80,80,0.25); }
+  .btn-danger:hover { background: rgba(139,58,58,0.15); }
+
+  .btn-sm { padding: 6px 14px; font-size: 12px; }
+
+  /* ── RESERVATIONS ── */
+  .res-list { display: flex; flex-direction: column; gap: 12px; max-width: 680px; }
+
+  .res-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem 1.4rem;
+  }
+
+  .res-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .res-name { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 500; color: var(--text); }
+  .res-total { font-size: 20px; font-family: 'Cormorant Garamond', serif; color: var(--gold); }
+  .res-meta { font-size: 12px; color: var(--text-muted); line-height: 1.8; }
+  .res-actions { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
+
+  /* ── GUESTS ── */
+  .guests-list { display: flex; flex-direction: column; gap: 10px; max-width: 560px; }
+
+  .guest-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.4rem;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 16px;
+    color: var(--gold);
+    flex-shrink: 0;
+    background: rgba(201,168,76,0.06);
+  }
+
+  .guest-info { flex: 1; }
+  .guest-name-text { font-size: 15px; font-weight: 400; color: var(--text); }
+  .guest-id-text { font-size: 11px; color: var(--text-dim); margin-top: 2px; letter-spacing: 0.05em; }
+
+  .edit-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .edit-row input { flex: 1; }
+
+  /* ── DIVIDER ── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+
+  /* ── EMPTY ── */
+  .empty {
+    text-align: center;
+    padding: 3rem 0;
+    color: var(--text-dim);
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--bg3);
+    border: 1px solid var(--border-hover);
+    color: var(--gold-light);
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.25s;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ── ADD GUEST FORM ── */
+  .add-guest-section {
+    margin-top: 2rem;
+    max-width: 560px;
+  }
+
+  .section-head {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 1rem;
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-title">Grand Hotel</div>
+      <div class="logo-sub">Booking System</div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-item active" onclick="showPage('rooms')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="1" y="4" width="14" height="10" rx="1.5"/><path d="M4 4V3a1 1 0 011-1h6a1 1 0 011 1v1"/><path d="M1 9h14"/>
+        </svg>
+        Rooms
+      </div>
+      <div class="nav-item" onclick="showPage('book')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M8 2v12M2 8h12"/>
+        </svg>
+        Book a Room
+      </div>
+      <div class="nav-item" onclick="showPage('reservations')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M5 1v4M11 1v4M2 7h12"/>
+        </svg>
+        Reservations
+      </div>
+      <div class="nav-item" onclick="showPage('guests')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.314 2.686-5 6-5s6 1.686 6 5"/>
+        </svg>
+        Guests
+      </div>
+    </nav>
+
+    <div class="sidebar-stats">
+      <div class="mini-stat">
+        <span class="mini-stat-label">Total rooms</span>
+        <span class="mini-stat-val" id="s-total">5</span>
+      </div>
+      <div class="mini-stat">
+        <span class="mini-stat-label">Available</span>
+        <span class="mini-stat-val gold" id="s-avail">5</span>
+      </div>
+      <div class="mini-stat">
+        <span class="mini-stat-label">Bookings</span>
+        <span class="mini-stat-val" id="s-res">0</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ROOMS PAGE -->
+    <div class="page active" id="page-rooms">
+      <div class="page-header">
+        <div class="page-title">Rooms</div>
+        <div class="page-subtitle">View availability and room types</div>
+      </div>
+      <div class="stats-bar">
+        <div class="stat-card">
+          <div class="stat-card-label">Total rooms</div>
+          <div class="stat-card-val" id="st-total">5</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Available</div>
+          <div class="stat-card-val" id="st-avail">5</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Revenue</div>
+          <div class="stat-card-val" id="st-rev">$0 <span>total</span></div>
+        </div>
+      </div>
+      <div class="rooms-grid" id="rooms-grid"></div>
+    </div>
+
+    <!-- BOOK PAGE -->
+    <div class="page" id="page-book">
+      <div class="page-header">
+        <div class="page-title">Book a Room</div>
+        <div class="page-subtitle">Create a new reservation</div>
+      </div>
+      <div class="card">
+        <div class="form-group">
+          <label class="form-label">Guest</label>
+          <select id="book-guest"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Room</label>
+          <select id="book-room" onchange="calcTotal()"></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Nights</label>
+            <input type="number" id="book-nights" value="1" min="1" max="30" oninput="calcTotal()" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Total cost</label>
+            <input type="text" id="book-total" readonly value="$50" />
+          </div>
+        </div>
+        <button class="btn btn-gold" onclick="bookRoom()">Confirm reservation</button>
+      </div>
+    </div>
+
+    <!-- RESERVATIONS PAGE -->
+    <div class="page" id="page-reservations">
+      <div class="page-header">
+        <div class="page-title">Reservations</div>
+        <div class="page-subtitle">Manage active bookings</div>
+      </div>
+      <div class="res-list" id="res-list"></div>
+    </div>
+
+    <!-- GUESTS PAGE -->
+    <div class="page" id="page-guests">
+      <div class="page-header">
+        <div class="page-title">Guests</div>
+        <div class="page-subtitle">View and manage guest profiles</div>
+      </div>
+      <div class="guests-list" id="guests-list"></div>
+
+      <div class="add-guest-section">
+        <hr class="divider" />
+        <div class="section-head">Add new guest</div>
+        <div class="form-row">
+          <div class="form-group" style="margin-bottom:0;">
+            <input type="text" id="new-guest-name" placeholder="Full name" />
+          </div>
+          <button class="btn btn-gold" onclick="addGuest()">Add guest</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const rooms = [
+  { id: 101, type: 'Standard', price: 50, available: true },
+  { id: 102, type: 'Standard', price: 50, available: true },
+  { id: 201, type: 'Deluxe',   price: 100, available: true },
+  { id: 202, type: 'Deluxe',   price: 100, available: true },
+  { id: 301, type: 'Suite',    price: 200, available: true },
+];
+
+let guests = [
+  { id: 1, name: 'Alice' },
+  { id: 2, name: 'Bob'   },
+];
+
+let reservations = [];
+let nextId = 3;
+let editingId = null;
+let totalRevenue = 0;
+
+function initials(name) {
+  return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2);
+}
+
+function badgeClass(type) {
+  return type === 'Standard' ? 'badge-standard' : type === 'Deluxe' ? 'badge-deluxe' : 'badge-suite';
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function updateSidebar() {
+  const avail = rooms.filter(r => r.available).length;
+  document.getElementById('s-total').textContent = rooms.length;
+  document.getElementById('s-avail').textContent = avail;
+  document.getElementById('s-res').textContent = reservations.length;
+  document.getElementById('st-total').textContent = rooms.length;
+  document.getElementById('st-avail').textContent = avail;
+  document.getElementById('st-rev').innerHTML = `$${totalRevenue} <span>total</span>`;
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  const idx = ['rooms','book','reservations','guests'].indexOf(name);
+  document.querySelectorAll('.nav-item')[idx].classList.add('active');
+  if (name === 'book') populateBookForm();
+}
+
+function renderRooms() {
+  document.getElementById('rooms-grid').innerHTML = rooms.map(r => `
+    <div class="room-card ${r.available ? 'available' : 'booked'}">
+      <div class="room-type-badge ${r.available ? badgeClass(r.type) : 'badge-booked'}">
+        ${r.available ? r.type : 'Occupied'}
+      </div>
+      <div class="room-number">Room ${r.id}</div>
+      <div class="room-price"><strong>$${r.price}</strong> / night</div>
+    </div>
+  `).join('');
+}
+
+function populateBookForm() {
+  document.getElementById('book-guest').innerHTML = guests.map(g =>
+    `<option value="${g.id}">${g.name}</option>`
+  ).join('');
+  const avail = rooms.filter(r => r.available);
+  document.getElementById('book-room').innerHTML = avail.length
+    ? avail.map(r => `<option value="${r.id}">Room ${r.id} — ${r.type} ($${r.price}/night)</option>`).join('')
+    : '<option>No rooms available</option>';
+  calcTotal();
+}
+
+function calcTotal() {
+  const roomId = parseInt(document.getElementById('book-room').value);
+  const nights = parseInt(document.getElementById('book-nights').value) || 1;
+  const room = rooms.find(r => r.id === roomId);
+  document.getElementById('book-total').value = room ? `$${room.price * nights}` : '-';
+}
+
+function bookRoom() {
+  const gid = parseInt(document.getElementById('book-guest').value);
+  const rid = parseInt(document.getElementById('book-room').value);
+  const nights = parseInt(document.getElementById('book-nights').value) || 1;
+  const guest = guests.find(g => g.id === gid);
+  const room = rooms.find(r => r.id === rid);
+  if (!guest || !room || !room.available) { toast('Could not complete booking'); return; }
+  room.available = false;
+  const total = room.price * nights;
+  totalRevenue += total;
+  reservations.push({ guest, room, nights, total });
+  toast(`Room ${room.id} booked for ${guest.name}`);
+  renderAll();
+}
+
+function cancelRes(idx) {
+  const res = reservations[idx];
+  res.room.available = true;
+  totalRevenue -= res.total;
+  reservations.splice(idx, 1);
+  toast('Reservation cancelled');
+  renderAll();
+}
+
+function renderReservations() {
+  const el = document.getElementById('res-list');
+  if (!reservations.length) {
+    el.innerHTML = '<div class="empty">No active reservations</div>';
+    return;
+  }
+  el.innerHTML = reservations.map((r, i) => `
+    <div class="res-card">
+      <div class="res-top">
+        <div class="res-name">${r.guest.name}</div>
+        <div class="res-total">$${r.total}</div>
+      </div>
+      <div class="res-meta">
+        Room ${r.room.id} &nbsp;&middot;&nbsp; ${r.room.type} &nbsp;&middot;&nbsp; ${r.nights} night${r.nights > 1 ? 's' : ''} &nbsp;&middot;&nbsp; $${r.room.price}/night
+      </div>
+      <div class="res-actions">
+        <button class="btn btn-danger btn-sm" onclick="cancelRes(${i})">Cancel reservation</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderGuests() {
+  document.getElementById('guests-list').innerHTML = guests.map(g => `
+    <div class="guest-card">
+      <div class="avatar">${initials(g.name)}</div>
+      <div class="guest-info">
+        <div class="guest-name-text">${g.name}</div>
+        <div class="guest-id-text">Guest ID: ${g.id}</div>
+        ${editingId === g.id ? `
+          <div class="edit-row">
+            <input type="text" id="edit-${g.id}" value="${g.name}" />
+            <button class="btn btn-gold btn-sm" onclick="saveGuest(${g.id})">Save</button>
+            <button class="btn btn-sm" onclick="cancelEditGuest()">Cancel</button>
+          </div>
+        ` : ''}
+      </div>
+      ${editingId !== g.id ? `<button class="btn btn-sm" onclick="startEdit(${g.id})">Edit</button>` : ''}
+    </div>
+  `).join('');
+}
+
+function startEdit(id) { editingId = id; renderGuests(); }
+function cancelEditGuest() { editingId = null; renderGuests(); }
+
+function saveGuest(id) {
+  const val = document.getElementById('edit-' + id).value.trim();
+  if (!val) return;
+  const g = guests.find(g => g.id === id);
+  g.name = val;
+  reservations.forEach(r => { if (r.guest.id === id) r.guest.name = val; });
+  editingId = null;
+  toast('Guest details updated');
+  renderAll();
+}
+
+function addGuest() {
+  const name = document.getElementById('new-guest-name').value.trim();
+  if (!name) { toast('Please enter a name'); return; }
+  guests.push({ id: nextId++, name });
+  document.getElementById('new-guest-name').value = '';
+  toast(`${name} added`);
+  renderAll();
+}
+
+function renderAll() {
+  renderRooms();
+  renderReservations();
+  renderGuests();
+  updateSidebar();
+}
+
+renderAll();
+</script>
+</body>
+</html>
